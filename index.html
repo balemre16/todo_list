@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Görev Yöneticisi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Görev Yöneticisi</h1>
+        <p>Görevlerinizi düzenleyin, takip edin ve zamanında tamamlayın.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="export-btn" class="btn btn-ghost">Dışa Aktar</button>
+        <label class="btn btn-ghost file-btn">İçe Aktar<input type="file" id="import-input" accept="application/json" hidden /></label>
+        <button type="button" id="theme-toggle" class="btn btn-icon" aria-label="Temayı değiştir" title="Temayı değiştir">🌙</button>
+      </div>
+    </header>
+
+    <section class="stats-section" aria-label="Görev istatistikleri">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Toplam</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Aktif</span>
+          <strong id="stat-active">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Tamamlanan</span>
+          <strong id="stat-completed">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Gecikmiş</span>
+          <strong id="stat-overdue">0</strong>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <span id="progress-label">%0 tamamlandı</span>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <section class="composer-card">
+      <form id="task-form" class="task-form" autocomplete="off">
+        <input type="text" id="task-title" class="input" placeholder="Yeni görev ekle..." required maxlength="120" />
+        <textarea id="task-description" class="input textarea" rows="2" placeholder="Açıklama (isteğe bağlı)..." maxlength="500"></textarea>
+        <div class="form-row">
+          <select id="task-priority" class="input select">
+            <option value="high">Yüksek</option>
+            <option value="medium" selected>Orta</option>
+            <option value="low">Düşük</option>
+          </select>
+          <select id="task-category" class="input select">
+            <option value="genel">Genel</option>
+            <option value="is">İş</option>
+            <option value="kisisel">Kişisel</option>
+            <option value="alisveris">Alışveriş</option>
+            <option value="egitim">Eğitim</option>
+          </select>
+          <input type="date" id="task-due-date" class="input" />
+          <button type="submit" id="add-task-btn" class="btn btn-primary">+ Görev Ekle</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="toolbar">
+      <input type="search" id="search-input" class="input search-input" placeholder="Görev ara... ( / )" />
+      <div class="filter-pills" role="tablist">
+        <button type="button" class="filter-pill active" data-filter="all">Tümü</button>
+        <button type="button" class="filter-pill" data-filter="active">Aktif</button>
+        <button type="button" class="filter-pill" data-filter="completed">Tamamlanan</button>
+        <button type="button" class="filter-pill" data-filter="overdue">Gecikmiş</button>
+      </div>
+      <div class="toolbar-selects">
+        <select id="category-filter" class="input select">
+          <option value="all">Tüm Kategoriler</option>
+          <option value="genel">Genel</option>
+          <option value="is">İş</option>
+          <option value="kisisel">Kişisel</option>
+          <option value="alisveris">Alışveriş</option>
+          <option value="egitim">Eğitim</option>
+        </select>
+        <select id="sort-select" class="input select">
+          <option value="newest">En Yeni</option>
+          <option value="oldest">En Eski</option>
+          <option value="priority">Öncelik</option>
+          <option value="dueDate">Son Tarih</option>
+          <option value="title">Alfabetik (A-Z)</option>
+        </select>
+        <button type="button" id="clear-completed-btn" class="btn btn-danger-ghost">Tamamlananları Temizle</button>
+      </div>
+    </section>
+
+    <section class="task-list-section">
+      <ul id="task-list" class="task-list" aria-live="polite"></ul>
+      <div id="empty-state" class="empty-state" hidden>
+        <h2>Görev bulunamadı</h2>
+        <p>Henüz gösterilecek görev yok. Yeni bir görev ekleyebilir veya filtrelerinizi sıfırlayabilirsiniz.</p>
+        <button type="button" id="reset-filters-btn" class="btn btn-ghost">Filtreleri Sıfırla</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="edit-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="edit-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="edit-modal-title">Görevi Düzenle</h2>
+        <button type="button" id="close-modal-btn" class="btn btn-icon" aria-label="Kapat">✕</button>
+      </div>
+      <form id="edit-form" class="edit-form" autocomplete="off">
+        <input type="hidden" id="edit-id" />
+        <input type="text" id="edit-title" class="input" required maxlength="120" />
+        <textarea id="edit-description" class="input textarea" rows="3" maxlength="500"></textarea>
+        <select id="edit-priority" class="input select">
+          <option value="high">Yüksek</option>
+          <option value="medium">Orta</option>
+          <option value="low">Düşük</option>
+        </select>
+        <select id="edit-category" class="input select">
+          <option value="genel">Genel</option>
+          <option value="is">İş</option>
+          <option value="kisisel">Kişisel</option>
+          <option value="alisveris">Alışveriş</option>
+          <option value="egitim">Eğitim</option>
+        </select>
+        <input type="date" id="edit-due-date" class="input" />
+        <div class="modal-actions">
+          <button type="button" id="cancel-edit-btn" class="btn btn-ghost">Vazgeç</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
